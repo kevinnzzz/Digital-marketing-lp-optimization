@@ -1,11 +1,10 @@
-"""Dasbor Interaktif Optimasi Anggaran Pemasaran Digital (Gradio).
+"""Dasbor Interaktif Optimasi Anggaran Pemasaran Digital (Streamlit).
 
 Menjalankan solver Two-Phase Simplex (from scratch) + verifikasi SciPy HiGHS,
 menampilkan lintasan konvergensi, Front Pareto (Konversi vs Impresi),
 serta analisis dualitas & sensitivitas secara langsung (live).
 """
 
-import argparse
 import os
 import matplotlib
 matplotlib.use("Agg")
@@ -13,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.optimize import linprog
-import gradio as gr
+import streamlit as st
 
 
 def load_channel_params():
@@ -193,7 +192,7 @@ def compute_pareto_front(r_vec, v_vec, b_total, l_bound, u_bound, n_points=25):
 
 
 def run_dashboard(b_total, l_bound, u_bound, v_min_pct, fb_delta_pct):
-    """Callback utama Gradio untuk menghitung solusi, grafik, dan tabel secara live."""
+    """Menghitung solusi, grafik, dan tabel secara live."""
     plt.close("all")
     r_vec = R_BASE.copy()
     # Indeks Facebook pada BASE_PARAMS (urut r_i) bisa dicari dinamis agar aman
@@ -361,57 +360,117 @@ def run_dashboard(b_total, l_bound, u_bound, v_min_pct, fb_delta_pct):
     return summary_md, fig_alloc, primal_df, dual_df, fig_conv, hist_df, fig_pareto, fig_sens, obj_sens_df
 
 
-def build_app():
-    with gr.Blocks(title="Dasbor Optimasi Anggaran Pemasaran Digital") as demo:
-        gr.Markdown(
-            "# Dasbor Interaktif Optimasi Anggaran Pemasaran Digital\n"
-            "Simulasi *live* **Two-Phase Simplex**, **Dualitas (*Shadow Price*)**, **Front Pareto**, dan **Analisis Sensitivitas**."
-        )
-        with gr.Row():
-            with gr.Column(scale=1):
-                gr.Markdown("### Parameter Model")
-                s_budget = gr.Slider(60_000, 150_000, value=100_000, step=5_000, label="Total Anggaran B_total (USD)")
-                s_lower = gr.Slider(0, 15_000, value=5_000, step=1_000, label="Batas Bawah per Kanal L_i (USD)")
-                s_upper = gr.Slider(20_000, 60_000, value=35_000, step=5_000, label="Batas Atas per Kanal U_i (USD)")
-                s_vmin = gr.Slider(80.0, 100.2, value=95.0, step=0.5, label="Target Impresi Minimal (% Baseline)")
-                s_fb = gr.Slider(-1.0, 1.0, value=0.0, step=0.05, label="Simulasi Perubahan r_i Facebook (%)")
-                btn_reset = gr.Button("Reset ke Kondisi Default")
-
-            with gr.Column(scale=3):
-                out_summary = gr.Markdown()
-                with gr.Tabs():
-                    with gr.Tab("1. Alokasi & Shadow Price"):
-                        out_alloc = gr.Plot(label="Komparasi Alokasi")
-                        out_primal = gr.Dataframe(label="Tabel Solusi Primal", interactive=False)
-                        out_dual = gr.Dataframe(label="Tabel Dual & Shadow Price", interactive=False)
-                    with gr.Tab("2. Konvergensi Simpleks"):
-                        out_conv = gr.Plot(label="Konvergensi Two-Phase Simplex")
-                        out_hist = gr.Dataframe(label="Riwayat Iterasi", interactive=False)
-                    with gr.Tab("3. Front Pareto"):
-                        out_pareto = gr.Plot(label="Front Pareto (Konversi vs Impresi)")
-                    with gr.Tab("4. Sensitivitas Live"):
-                        out_sens = gr.Plot(label="Sensitivitas Total Anggaran")
-                        out_obj_sens = gr.Dataframe(label="Toleransi Perubahan Koefisien r_i", interactive=False)
-
-        inputs = [s_budget, s_lower, s_upper, s_vmin, s_fb]
-        outputs = [out_summary, out_alloc, out_primal, out_dual, out_conv, out_hist, out_pareto, out_sens, out_obj_sens]
-
-        for comp in inputs:
-            comp.change(run_dashboard, inputs=inputs, outputs=outputs)
-
-        btn_reset.click(lambda: (100_000, 5_000, 35_000, 95.0, 0.0), outputs=inputs)
-        demo.load(run_dashboard, inputs=inputs, outputs=outputs)
-    return demo
+def reset_defaults():
+    st.session_state["budget"] = 100_000
+    st.session_state["lower"] = 5_000
+    st.session_state["upper"] = 35_000
+    st.session_state["vmin"] = 95.0
+    st.session_state["facebook"] = 0.0
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--share", action="store_true", help="Buat tautan publik Gradio (cocok di Colab)")
-    args = parser.parse_args()
-    port = int(os.getenv("PORT", "7860"))
-    build_app().launch(
-        server_name="0.0.0.0",
-        server_port=port,
-        share=args.share,
-        theme=gr.themes.Soft(),
+st.set_page_config(
+    page_title="Optimasi Anggaran Pemasaran Digital",
+    page_icon=":material/analytics:",
+    layout="wide",
+)
+
+st.title("Dasbor interaktif optimasi anggaran pemasaran digital")
+st.caption(
+    "Simulasi live Two-Phase Simplex, dualitas (shadow price), front Pareto, "
+    "dan analisis sensitivitas."
+)
+
+with st.sidebar:
+    st.header("Parameter model")
+    b_total = st.slider(
+        "Total anggaran B_total (USD)",
+        60_000,
+        150_000,
+        100_000,
+        step=5_000,
+        key="budget",
     )
+    l_bound = st.slider(
+        "Batas bawah per kanal L_i (USD)",
+        0,
+        15_000,
+        5_000,
+        step=1_000,
+        key="lower",
+    )
+    u_bound = st.slider(
+        "Batas atas per kanal U_i (USD)",
+        20_000,
+        60_000,
+        35_000,
+        step=5_000,
+        key="upper",
+    )
+    v_min_pct = st.slider(
+        "Target impresi minimal (% baseline)",
+        80.0,
+        100.2,
+        95.0,
+        step=0.5,
+        key="vmin",
+    )
+    fb_delta_pct = st.slider(
+        "Simulasi perubahan r_i Facebook (%)",
+        -1.0,
+        1.0,
+        0.0,
+        step=0.05,
+        key="facebook",
+    )
+    st.button(
+        "Reset ke kondisi default",
+        icon=":material/restart_alt:",
+        on_click=reset_defaults,
+    )
+
+results = run_dashboard(b_total, l_bound, u_bound, v_min_pct, fb_delta_pct)
+summary_md, fig_alloc, primal_df, dual_df, fig_conv, hist_df, fig_pareto, fig_sens, obj_sens_df = results
+
+if fig_alloc is None:
+    st.markdown(summary_md)
+else:
+    st.markdown(summary_md)
+
+    tab_alloc, tab_conv, tab_pareto, tab_sens = st.tabs(
+        [
+            "1. Alokasi & shadow price",
+            "2. Konvergensi simpleks",
+            "3. Front Pareto",
+            "4. Sensitivitas live",
+        ]
+    )
+
+    with tab_alloc:
+        st.pyplot(fig_alloc, alt="Perbandingan alokasi anggaran baseline dan optimal")
+        st.subheader("Solusi primal")
+        st.dataframe(primal_df, hide_index=True, alt="Tabel solusi primal per kanal")
+        st.subheader("Dual dan shadow price")
+        st.dataframe(dual_df, hide_index=True, alt="Tabel dual dan shadow price per kendala")
+
+    with tab_conv:
+        st.pyplot(fig_conv, alt="Lintasan konvergensi algoritma Two-Phase Simplex")
+        st.subheader("Riwayat iterasi")
+        st.dataframe(hist_df, hide_index=True, alt="Riwayat iterasi Two-Phase Simplex")
+
+    with tab_pareto:
+        st.pyplot(
+            fig_pareto,
+            alt="Front Pareto antara total impresi dan total konversi",
+        )
+
+    with tab_sens:
+        st.pyplot(
+            fig_sens,
+            alt="Sensitivitas total anggaran dan pergeseran shadow price",
+        )
+        st.subheader("Toleransi perubahan koefisien r_i")
+        st.dataframe(
+            obj_sens_df,
+            hide_index=True,
+            alt="Toleransi kenaikan dan penurunan koefisien konversi per kanal",
+        )

@@ -1,6 +1,6 @@
 # Optimasi Alokasi Anggaran Pemasaran Digital (Simpleks, Dualitas & Analisis Sensitivitas)
 
-Proyek Pemrograman Linear untuk mengoptimalkan alokasi anggaran pemasaran digital sebesar **USD 100.000** pada 6 kanal iklan menggunakan **Two-Phase Simplex (*from scratch*)**, verifikasi **SciPy HiGHS**, **Teorema Dualitas (*Shadow Price*)**, **Analisis Sensitivitas**, serta **Dasbor Interaktif Gradio** (termasuk **Front Pareto**).
+Proyek Pemrograman Linear untuk mengoptimalkan alokasi anggaran pemasaran digital sebesar **USD 100.000** pada 6 kanal iklan menggunakan **Two-Phase Simplex (*from scratch*)**, verifikasi **SciPy HiGHS**, **Teorema Dualitas (*Shadow Price*)**, **Analisis Sensitivitas**, serta **Dasbor Interaktif Streamlit** (termasuk **Front Pareto**).
 
 - **Mata Kuliah:** Teknik Optimasi — S1 Sains Data, FMIPA UNESA
 - **Dataset:** *Marketing Campaign Performance Dataset* (`manishabhatt22/marketing-campaign-performance-dataset` via `kagglehub`, 200.000 kampanye tahun 2021)
@@ -89,7 +89,7 @@ Tabel berikut menjadi batas peringatan dini bagi tim operasional untuk segera me
 
 ## Fitur Dasbor Interaktif (`app.py`)
 
-Dasbor berbasis **Gradio** mengemas solver *Two-Phase Simplex* & SciPy HiGHS untuk demo langsung saat presentasi UAS dengan 5 *slider* interaktif (`B_total`, `L_i`, `U_i`, `V_min %`, dan simulasi perubahan performa Facebook `%`):
+Dasbor berbasis **Streamlit** mengemas solver *Two-Phase Simplex* & SciPy HiGHS untuk demo langsung saat presentasi UAS dengan 5 *slider* interaktif (`B_total`, `L_i`, `U_i`, `V_min %`, dan simulasi perubahan performa Facebook `%`):
 
 1. **Tab 1 — Alokasi & Shadow Price:** Grafik perbandingan alokasi *Baseline* vs Optimal, bukti Dualitas Kuat ($Z^* = W^*$), tabel Primal, dan tabel *Shadow Price*.
 2. **Tab 2 — Konvergensi Simpleks:** Visualisasi lintasan iterasi Fase I (Kelayakan) → Fase II (Optimalitas) beserta riwayat pivotnya.
@@ -116,7 +116,7 @@ Dasbor berbasis **Gradio** mengemas solver *Two-Phase Simplex* & SciPy HiGHS unt
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
-├── app.py                                 # Dasbor interaktif Gradio (Nilai Tambah UAS)
+├── app.py                                 # Dasbor interaktif Streamlit (Nilai Tambah UAS)
 ├── marketing_budget_simplex_optimization.ipynb  # Notebook utama dari Google Colab
 └── outputs/                               # Grafik 300 DPI (.png), tabel (.csv), dan Excel (.xlsx)
 ```
@@ -127,13 +127,10 @@ Dasbor berbasis **Gradio** mengemas solver *Two-Phase Simplex* & SciPy HiGHS unt
 - **Google Colab:** Buka file `.ipynb`, lalu pilih **Runtime -> Run all** (dataset diunduh otomatis via `kagglehub`).
 - **Lokal:** Jalankan `pip install -r requirements.txt`, lalu ubah `OUTPUT_DIR = "/content/outputs"` pada Cell 1 menjadi `"./outputs"`.
 
-### 2. Dasbor Interaktif Gradio
+### 2. Dasbor Interaktif Streamlit
 - **Lokal (terminal):**
   ```bash
   pip install -r requirements.txt
-  python app.py
+  streamlit run app.py
   ```
-- **Langsung dari Google Colab (mendapat tautan publik sementara):**
-  ```bash
-  !python /content/app.py --share
-  ```
+- Streamlit akan membuka aplikasi pada alamat lokal yang ditampilkan di terminal (secara bawaan `http://localhost:8501`).
